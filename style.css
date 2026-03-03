@@ -1,0 +1,777 @@
+/* =========================================================
+   Cyber Detective - Game-based investigation challenges
+   KC7-style: solve cases, find red flags, learn by playing
+   ========================================================= */
+
+:root {
+  --bg-base: #061425;
+  --bg-alt: #0a213d;
+  --ink: #e8f8ff;
+  --ink-soft: #9fcfe1;
+  --primary: #2bc7ff;
+  --primary-strong: #28f0c4;
+  --secondary: #4df7ff;
+  --violet: #4f5bff;
+  --good: #4af7a2;
+  --bad: #ff6f8f;
+  --line: rgba(77, 247, 255, 0.26);
+  --shadow-soft: 0 12px 30px rgba(2, 10, 23, 0.4);
+  --shadow-pop: 0 18px 34px rgba(15, 238, 255, 0.25);
+}
+
+* { box-sizing: border-box; }
+
+html, body { margin: 0; min-height: 100%; overflow-x: hidden; }
+
+body {
+  color: var(--ink);
+  font-family: "Quicksand", "Avenir Next", "Trebuchet MS", sans-serif;
+  background:
+    radial-gradient(circle at 13% 12%, rgba(44, 153, 255, 0.32) 0%, transparent 36%),
+    radial-gradient(circle at 82% 8%, rgba(77, 247, 255, 0.26) 0%, transparent 34%),
+    radial-gradient(circle at 70% 86%, rgba(44, 242, 163, 0.24) 0%, transparent 40%),
+    linear-gradient(160deg, #050f1d 0%, var(--bg-base) 48%, var(--bg-alt) 100%);
+}
+
+.bg-blobs, .sparkle-layer {
+  position: fixed; inset: 0; pointer-events: none; z-index: 0;
+}
+
+.blob {
+  position: absolute; border-radius: 999px; filter: blur(24px); opacity: 0.54;
+  animation: drift 11s ease-in-out infinite;
+}
+
+.blob-a { width: 340px; height: 340px; top: 20%; left: -90px; background: #285aa7; }
+.blob-b { width: 290px; height: 290px; top: 6%; right: -70px; background: #2db8c7; animation-delay: 2.1s; }
+.blob-c { width: 310px; height: 310px; right: 18%; bottom: -130px; background: #1e8f78; animation-delay: 4.4s; }
+
+.sparkle-layer span {
+  position: absolute; width: 9px; height: 9px; border-radius: 50%;
+  background: linear-gradient(130deg, #f2fdff, #4df7ff);
+  box-shadow: 0 0 14px rgba(77, 247, 255, 0.9);
+  animation: twinkle 5s linear infinite;
+}
+
+.sparkle-layer span:nth-child(1) { top: 13%; left: 21%; }
+.sparkle-layer span:nth-child(2) { top: 29%; right: 14%; animation-delay: 1.1s; }
+.sparkle-layer span:nth-child(3) { bottom: 21%; left: 15%; animation-delay: 2.2s; }
+.sparkle-layer span:nth-child(4) { bottom: 17%; right: 22%; animation-delay: 3.1s; }
+.sparkle-layer span:nth-child(5) { top: 48%; left: 48%; animation-delay: 4s; }
+
+/* ------------ Screens ------------ */
+.screen { display: none; position: relative; z-index: 2; min-height: 100vh; padding-bottom: 80px; }
+.screen.active { display: block; }
+.hidden { display: none !important; }
+
+/* ------------ Topbar ------------ */
+.topbar { padding: 18px 24px 12px; }
+
+.topbar-compact {
+  max-width: 760px;
+  margin: 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.topbar-slim {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 24px;
+  max-width: 980px;
+  margin: 16px auto 20px;
+  border: 1px solid rgba(77, 247, 255, 0.24);
+  border-radius: 18px;
+  background: linear-gradient(150deg, rgba(10, 38, 67, 0.9), rgba(8, 29, 53, 0.9));
+  box-shadow: 0 14px 28px rgba(2, 12, 24, 0.45);
+}
+
+.eyebrow { margin: 0; text-transform: uppercase; letter-spacing: 0.14em; color: #69f9ff; font-weight: 700; font-size: 0.72rem; }
+
+.brand h1 {
+  margin: 2px 0 0;
+  font-family: "Orbitron", "Rajdhani", sans-serif;
+  font-weight: 800;
+  font-size: clamp(1.6rem, 3.5vw, 2.2rem);
+  line-height: 0.95;
+  color: #eafcff;
+  text-shadow: 0 0 10px rgba(77, 247, 255, 0.35);
+}
+
+.brand p { margin: 6px 0 0; color: var(--ink-soft); font-size: 0.95rem; }
+
+.scoreboard-compact {
+  font-size: 0.9rem;
+  color: var(--ink-soft);
+}
+.scoreboard-compact strong { color: var(--primary-strong); }
+
+.case-score {
+  font-weight: 700;
+  font-size: 1rem;
+  color: #8cf5ff;
+}
+
+.btn-back { flex-shrink: 0; }
+
+/* ------------ Home / Challenge List ------------ */
+#homeScreen {
+  padding: 22px 20px 80px;
+}
+
+#homeScreen::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    linear-gradient(rgba(77, 247, 255, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(77, 247, 255, 0.06) 1px, transparent 1px);
+  background-size: 42px 42px;
+  mask-image: radial-gradient(circle at center, black 35%, transparent 88%);
+}
+
+.home-hud-grid {
+  max-width: 1360px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: minmax(220px, 280px) minmax(620px, 1fr) minmax(220px, 280px);
+  gap: 22px;
+  align-items: start;
+}
+
+.home-side-panel {
+  border: 1px solid rgba(77, 247, 255, 0.28);
+  border-radius: 18px;
+  background: linear-gradient(160deg, rgba(7, 26, 51, 0.94), rgba(8, 33, 62, 0.86));
+  box-shadow: 0 16px 40px rgba(1, 9, 19, 0.4);
+  color: #dbf4ff;
+  padding: 16px;
+  backdrop-filter: blur(4px);
+}
+
+.panel-label {
+  margin: 0 0 6px;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: #69f9ff;
+  font-family: "Orbitron", "Rajdhani", sans-serif;
+}
+
+.home-side-panel h3 {
+  margin: 0 0 16px;
+  font-size: 1.2rem;
+  color: #f4fbff;
+  font-family: "Orbitron", "Rajdhani", sans-serif;
+}
+
+.status-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  align-items: baseline;
+  border-bottom: 1px solid rgba(105, 249, 255, 0.2);
+  padding: 10px 0;
+  font-family: "Rajdhani", sans-serif;
+}
+
+.status-item span { color: #9ad4ea; }
+.status-item strong { color: #f1fdff; font-weight: 700; }
+
+.home-progress-track {
+  margin-top: 14px;
+  height: 10px;
+  border-radius: 999px;
+  background: rgba(105, 249, 255, 0.16);
+  overflow: hidden;
+}
+
+.home-progress-fill {
+  display: block;
+  width: 0%;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #4df7ff, #2cf2a3);
+  box-shadow: 0 0 14px rgba(77, 247, 255, 0.7);
+  transition: width 0.3s ease;
+}
+
+.panel-note {
+  margin: 12px 0 0;
+  line-height: 1.5;
+  color: #9bd8ee;
+  font-family: "Rajdhani", sans-serif;
+}
+
+.intel-list {
+  margin: 0 0 14px;
+  padding-left: 20px;
+  display: grid;
+  gap: 10px;
+  color: #c7e9f8;
+  font-family: "Rajdhani", sans-serif;
+}
+
+.intel-alert {
+  border: 1px solid rgba(255, 108, 140, 0.45);
+  background: rgba(255, 108, 140, 0.13);
+  border-radius: 12px;
+  padding: 10px 12px;
+  font-family: "Rajdhani", sans-serif;
+}
+
+.intel-alert p { margin: 0 0 4px; color: #ffb8c9; text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.72rem; }
+.intel-alert strong { color: #ffe7ee; font-size: 0.95rem; }
+
+.home-main-stage {
+  border: 1px solid rgba(77, 247, 255, 0.28);
+  border-radius: 24px;
+  background:
+    linear-gradient(120deg, rgba(7, 20, 38, 0.95) 0%, rgba(12, 36, 65, 0.94) 60%, rgba(10, 40, 50, 0.92) 100%);
+  box-shadow: 0 28px 60px rgba(2, 10, 23, 0.48);
+  overflow: hidden;
+}
+
+#homeScreen .topbar-compact {
+  max-width: none;
+  margin: 0;
+  padding: 24px 28px 16px;
+  border-bottom: 1px solid rgba(77, 247, 255, 0.22);
+}
+
+#homeScreen .brand h1 {
+  font-family: "Orbitron", "Rajdhani", sans-serif;
+  font-size: clamp(1.8rem, 3.1vw, 2.5rem);
+  color: #ecfeff;
+  text-shadow: 0 0 12px rgba(77, 247, 255, 0.52);
+}
+
+#homeScreen .brand p {
+  color: #b8dcec;
+  font-family: "Rajdhani", sans-serif;
+  font-size: 1rem;
+}
+
+#homeScreen .eyebrow {
+  color: #4df7ff;
+  font-family: "Orbitron", "Rajdhani", sans-serif;
+}
+
+#homeScreen .scoreboard-compact { color: #9fd3e8; font-family: "Rajdhani", sans-serif; font-size: 1rem; }
+#homeScreen .scoreboard-compact strong { color: #f8fcff; }
+
+.home-content {
+  max-width: none;
+  margin: 0;
+  padding: 16px 28px 30px;
+}
+
+.home-intro {
+  font-size: 1.16rem;
+  color: #b9deed;
+  margin: 0 0 22px;
+  line-height: 1.45;
+  font-family: "Rajdhani", sans-serif;
+}
+
+.challenge-list {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.challenge-card {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 18px 20px;
+  border-radius: 16px;
+  border: 1px solid rgba(77, 247, 255, 0.28);
+  background: linear-gradient(150deg, rgba(13, 47, 79, 0.92), rgba(8, 31, 57, 0.94));
+  box-shadow: 0 10px 24px rgba(1, 10, 23, 0.35);
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+  font: inherit;
+  color: inherit;
+  position: relative;
+}
+
+.challenge-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 16px 28px rgba(15, 238, 255, 0.22);
+  border-color: rgba(15, 238, 255, 0.76);
+}
+
+.challenge-card.solved {
+  border-color: rgba(44, 242, 163, 0.66);
+  background: linear-gradient(150deg, rgba(6, 59, 62, 0.95), rgba(8, 38, 55, 0.95));
+}
+
+.challenge-num {
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #54f2ff;
+  font-family: "Orbitron", "Rajdhani", sans-serif;
+}
+
+.challenge-card h3 {
+  margin: 9px 0 6px;
+  font-family: "Rajdhani", sans-serif;
+  font-size: 1.22rem;
+  color: #f4fdff;
+}
+
+.challenge-type {
+  font-size: 0.88rem;
+  color: #a4d8e8;
+  font-family: "Rajdhani", sans-serif;
+}
+
+.challenge-badge {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(44, 242, 163, 0.22);
+  border: 1px solid rgba(44, 242, 163, 0.45);
+  color: #8fffd0;
+  font-family: "Orbitron", "Rajdhani", sans-serif;
+}
+
+/* ------------ Exam CTA ------------ */
+.exam-cta {
+  margin-top: 26px;
+  padding-top: 20px;
+  border-top: 1px solid rgba(77, 247, 255, 0.2);
+}
+
+.btn-exam {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 18px 24px;
+  border: 1px solid rgba(77, 247, 255, 0.46);
+  background: linear-gradient(130deg, rgba(10, 56, 86, 0.92), rgba(10, 85, 78, 0.88));
+  color: #eafcff;
+  font-size: 1.06rem;
+  font-family: "Rajdhani", sans-serif;
+  box-shadow: 0 12px 22px rgba(2, 13, 24, 0.4);
+}
+
+.btn-exam:hover {
+  border-color: rgba(15, 238, 255, 0.85);
+  transform: translateY(-2px);
+}
+
+.exam-btn-icon { font-size: 1.6rem; }
+.exam-btn-hint { font-size: 0.86rem; color: #9fd5e9; font-weight: 600; }
+
+/* ------------ Exam Intro ------------ */
+.exam-intro {
+  max-width: 480px;
+  margin: 60px auto 0;
+  padding: 28px 24px;
+  text-align: center;
+  border: 1px solid rgba(77, 247, 255, 0.28);
+  border-radius: 20px;
+  background: linear-gradient(150deg, rgba(10, 41, 71, 0.92), rgba(8, 31, 57, 0.92));
+  box-shadow: 0 20px 46px rgba(2, 10, 23, 0.5);
+}
+
+.exam-intro-icon { font-size: 4rem; margin-bottom: 12px; }
+.exam-intro h2 { font-family: "Orbitron", "Rajdhani", sans-serif; font-size: 1.8rem; color: #eafcff; margin: 0 0 16px; }
+.exam-intro p { margin: 0 0 12px; color: var(--ink-soft); line-height: 1.6; }
+.exam-intro-detail { font-size: 0.95rem; }
+.exam-intro-attempts { margin: 20px 0; font-size: 1rem; }
+.exam-intro-attempts strong { color: #8cf5ff; }
+.exam-intro .btn-hero { margin: 16px 0 12px; }
+.exam-intro .btn-ghost { margin-top: 8px; }
+
+/* ------------ Exam Question ------------ */
+.exam-progress-bar {
+  flex: 1;
+  max-width: 120px;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(77, 247, 255, 0.18);
+  overflow: hidden;
+}
+
+.exam-progress-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, var(--primary), var(--secondary));
+  border-radius: 999px;
+  transition: width 0.3s ease;
+}
+
+.exam-timer {
+  min-width: 126px;
+  text-align: center;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(77, 247, 255, 0.45);
+  background: rgba(9, 40, 68, 0.9);
+  color: #d9fbff;
+  font-family: "Orbitron", "Rajdhani", sans-serif;
+  font-size: 0.82rem;
+  letter-spacing: 0.04em;
+}
+
+.exam-timer.low-time {
+  border-color: rgba(255, 111, 143, 0.65);
+  color: #ffd5e0;
+  box-shadow: 0 0 12px rgba(255, 111, 143, 0.4);
+}
+
+.exam-question-area {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 24px;
+  border: 1px solid rgba(77, 247, 255, 0.24);
+  border-radius: 18px;
+  background: linear-gradient(150deg, rgba(10, 41, 71, 0.9), rgba(8, 31, 57, 0.88));
+  box-shadow: 0 14px 30px rgba(2, 10, 23, 0.45);
+}
+
+.exam-question-text {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--ink);
+  margin: 0 0 24px;
+  line-height: 1.5;
+}
+
+.exam-choices { display: grid; gap: 12px; margin-bottom: 24px; }
+.exam-choice-btn {
+  text-align: left;
+  padding: 16px 20px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: linear-gradient(145deg, rgba(11, 53, 87, 0.94), rgba(8, 33, 60, 0.94));
+  color: var(--ink);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.2s, border-color 0.2s;
+}
+.exam-choice-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  border-color: rgba(77, 247, 255, 0.65);
+  box-shadow: 0 10px 20px rgba(15, 238, 255, 0.18);
+}
+.exam-choice-btn.correct { border-color: var(--good); background: rgba(44, 242, 163, 0.2); }
+.exam-choice-btn.wrong { border-color: var(--bad); background: rgba(255, 111, 143, 0.2); }
+.exam-choice-btn:disabled { cursor: default; }
+
+.exam-next { width: 100%; }
+
+/* ------------ Exam Result ------------ */
+.exam-result { max-width: 520px; margin: 60px auto 0; padding: 0 24px; }
+
+.exam-result-card {
+  text-align: center;
+  padding: 40px 32px;
+  border-radius: 24px;
+  box-shadow: 0 24px 60px rgba(2, 10, 23, 0.5);
+}
+
+.exam-pass {
+  border: 2px solid rgba(44, 242, 163, 0.56);
+  background: linear-gradient(150deg, rgba(7, 55, 57, 0.96) 0%, rgba(8, 36, 50, 0.94) 100%);
+}
+
+.exam-fail {
+  border: 2px solid rgba(77, 247, 255, 0.42);
+  background: linear-gradient(150deg, rgba(9, 38, 70, 0.95) 0%, rgba(8, 31, 57, 0.95) 100%);
+}
+
+.exam-result-icon { font-size: 4rem; margin-bottom: 16px; }
+.exam-result-card h2 { font-family: "Orbitron", "Rajdhani", sans-serif; font-size: 1.7rem; color: #eafcff; margin: 0 0 12px; }
+.exam-result-score { font-size: 1.2rem; font-weight: 800; margin: 0 0 16px; }
+.exam-pass .exam-result-score { color: var(--good); }
+.exam-fail .exam-result-score { color: var(--primary-strong); }
+.exam-result-msg { margin: 0 0 12px; color: var(--ink); line-height: 1.65; }
+.exam-result-sub { margin: 0 0 24px; color: var(--ink-soft); line-height: 1.5; }
+.exam-result-card .btn-hero { margin-top: 8px; }
+
+/* ------------ Case Screen ------------ */
+.case-brief {
+  max-width: 600px;
+  margin: 0 auto 20px;
+  padding: 0 24px;
+}
+
+.case-brief p {
+  margin: 0;
+  font-size: 1rem;
+  color: #cce8f4;
+  line-height: 1.5;
+}
+
+/* ------------ Game Phases ------------ */
+.game-phase {
+  max-width: 620px;
+  margin: 0 auto;
+  padding: 0 24px 32px;
+}
+
+.game-instruction {
+  margin: 0 0 16px;
+  font-size: 0.95rem;
+  color: var(--ink);
+}
+
+/* ------------ Evidence Area ------------ */
+.evidence-area {
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: linear-gradient(145deg, rgba(12, 48, 79, 0.94) 0%, rgba(8, 31, 57, 0.95) 100%);
+  padding: 24px;
+  margin-bottom: 20px;
+  box-shadow: var(--shadow-soft);
+}
+
+.evidence-email {
+  font-family: ui-monospace, "Cascadia Code", monospace;
+  font-size: 0.95rem;
+  line-height: 1.7;
+}
+
+.email-line { margin-bottom: 6px; }
+.email-gap { height: 12px; margin-bottom: 6px; }
+
+.evidence-area .clickable {
+  cursor: pointer;
+  padding: 2px 4px;
+  border-radius: 4px;
+  transition: background 0.2s, color 0.2s;
+}
+
+.evidence-area .clickable:hover {
+  background: rgba(77, 247, 255, 0.2);
+}
+
+.evidence-area .clickable.found {
+  background: rgba(44, 242, 163, 0.25);
+  color: var(--good);
+}
+
+.evidence-area .clickable.wrong {
+  background: rgba(255, 111, 143, 0.24);
+  animation: shake 0.4s ease;
+}
+
+.evidence-text { margin: 0; font-size: 1rem; }
+
+/* ------------ Found Flags ------------ */
+.found-flags {
+  margin-bottom: 16px;
+  min-height: 28px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.found-tag {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--good);
+}
+
+/* ------------ Choice Buttons ------------ */
+.choice-buttons {
+  display: grid;
+  gap: 12px;
+}
+
+.choice-btn {
+  text-align: left;
+  padding: 16px 20px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: linear-gradient(145deg, rgba(11, 53, 87, 0.94), rgba(8, 33, 60, 0.94));
+  color: var(--ink);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+}
+
+.choice-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  border-color: rgba(77, 247, 255, 0.65);
+  box-shadow: 0 10px 20px rgba(15, 238, 255, 0.18);
+}
+
+.choice-btn.correct {
+  border-color: var(--good);
+  background: linear-gradient(140deg, rgba(44, 242, 163, 0.2), rgba(8, 31, 57, 0.95));
+}
+
+.choice-btn.wrong {
+  border-color: var(--bad);
+  background: linear-gradient(140deg, rgba(255, 111, 143, 0.2), rgba(8, 31, 57, 0.95));
+}
+
+.choice-btn:disabled { cursor: default; opacity: 0.9; }
+
+.choice-feedback {
+  margin-top: 16px;
+  padding: 14px 18px;
+  border-radius: 12px;
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+
+.choice-feedback.correct {
+  background: rgba(44, 242, 163, 0.16);
+  border: 1px solid rgba(44, 242, 163, 0.44);
+  color: #b9ffd7;
+}
+
+.choice-feedback.wrong {
+  background: rgba(255, 111, 143, 0.12);
+  border: 1px solid rgba(255, 111, 143, 0.4);
+  color: #ffd5e0;
+}
+
+/* ------------ Case Solved ------------ */
+.case-solved-card {
+  text-align: center;
+  padding: 36px 28px;
+  border-radius: 22px;
+  border: 2px solid rgba(44, 242, 163, 0.5);
+  background: linear-gradient(150deg, rgba(7, 55, 57, 0.96) 0%, rgba(8, 36, 50, 0.94) 100%);
+  box-shadow: 0 20px 50px rgba(2, 10, 23, 0.5);
+}
+
+.solved-icon { font-size: 3.5rem; margin-bottom: 12px; }
+
+.case-solved-card h2 {
+  margin: 0 0 12px;
+  font-family: "Orbitron", "Rajdhani", sans-serif;
+  font-size: 1.6rem;
+  color: #eaffff;
+}
+
+.case-solved-card p {
+  margin: 0 0 16px;
+  font-size: 1rem;
+  color: var(--ink-soft);
+  line-height: 1.6;
+}
+
+.solved-points {
+  font-size: 1.2rem;
+  font-weight: 800;
+  color: var(--good);
+  margin-bottom: 20px;
+}
+
+/* ------------ Buttons ------------ */
+.btn {
+  border: 1px solid rgba(77, 247, 255, 0.4);
+  border-radius: 12px;
+  background: linear-gradient(140deg, rgba(10, 56, 86, 0.92), rgba(10, 85, 78, 0.88));
+  color: #e9fcff;
+  font-family: "Rajdhani", "Quicksand", sans-serif;
+  font-weight: 700;
+  padding: 10px 18px;
+  cursor: pointer;
+  transition: transform 0.17s, box-shadow 0.17s, border-color 0.17s;
+}
+
+.btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  border-color: rgba(15, 238, 255, 0.85);
+  box-shadow: 0 10px 18px rgba(15, 238, 255, 0.25);
+}
+
+.btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+.btn-primary {
+  border-color: rgba(77, 247, 255, 0.55);
+  background: linear-gradient(135deg, var(--primary), var(--primary-strong));
+  color: #fff;
+}
+
+.btn-primary:hover:not(:disabled) {
+  box-shadow: 0 10px 24px rgba(15, 238, 255, 0.4);
+}
+
+.btn-ghost { background: rgba(9, 33, 58, 0.82); }
+
+/* ------------ Footer ------------ */
+.footer {
+  position: relative;
+  z-index: 2;
+  padding: 0 24px 20px;
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  color: var(--ink-soft);
+  font-size: 0.88rem;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
+}
+
+/* ------------ Animations ------------ */
+@keyframes drift {
+  0%, 100% { transform: translate(0, 0); }
+  50% { transform: translate(26px, -20px); }
+}
+
+@keyframes twinkle {
+  0%, 100% { transform: scale(0.8); opacity: 0.5; }
+  50% { transform: scale(1.25); opacity: 1; }
+}
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  75% { transform: translateX(4px); }
+}
+
+/* ------------ Responsive ------------ */
+@media (max-width: 1150px) {
+  .home-hud-grid {
+    grid-template-columns: 1fr;
+    max-width: 860px;
+  }
+
+  .side-left { order: 2; }
+  .home-main-stage { order: 1; }
+  .side-right { order: 3; }
+}
+
+@media (max-width: 860px) {
+  #homeScreen { padding: 12px 12px 74px; }
+  #homeScreen .topbar-compact { padding: 18px 16px 12px; }
+  .home-content { padding: 14px 16px 24px; }
+  .challenge-list { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 760px) {
+  .topbar, .topbar-slim { padding: 14px 16px; }
+  .home-content, .game-phase, .case-brief { padding-left: 16px; padding-right: 16px; }
+  .evidence-area { padding: 18px; font-size: 0.9rem; }
+  .home-side-panel { padding: 14px; }
+}

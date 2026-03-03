@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Cyber Detective - Solve Cases, Learn Safety</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Orbitron:wght@500;700;800&family=Quicksand:wght@500;700&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="bg-blobs" aria-hidden="true">
+    <span class="blob blob-a"></span>
+    <span class="blob blob-b"></span>
+    <span class="blob blob-c"></span>
+  </div>
+  <div class="sparkle-layer" aria-hidden="true">
+    <span></span><span></span><span></span><span></span><span></span>
+  </div>
+
+  <!-- ========== HOME – Challenge Board ========== -->
+  <div id="homeScreen" class="screen active">
+    <div class="home-hud-grid">
+      <aside class="home-side-panel side-left" aria-label="Game dashboard">
+        <p class="panel-label">Mission dashboard</p>
+        <h3>Detective Status</h3>
+        <div class="status-item">
+          <span>Cases solved</span>
+          <strong><span id="casesSolved">0</span>/8</strong>
+        </div>
+        <div class="status-item">
+          <span>Current rank</span>
+          <strong id="rankLabel">Rookie Analyst</strong>
+        </div>
+        <div class="status-item">
+          <span>Completion</span>
+          <strong id="homeProgressText">0%</strong>
+        </div>
+        <div class="home-progress-track">
+          <span id="homeProgressFill" class="home-progress-fill"></span>
+        </div>
+        <p class="panel-note">Solve more cases to unlock your Cyber Safety Exam confidence boost.</p>
+      </aside>
+
+      <main class="home-main-stage">
+        <header class="topbar topbar-compact">
+          <div class="brand">
+            <p class="eyebrow">Investigation challenges</p>
+            <h1>Cyber Detective</h1>
+            <p>Solve cases. Find red flags. Crack the scam.</p>
+          </div>
+          <div class="scoreboard-compact">
+            <span>Case files: <strong>8</strong></span>
+          </div>
+        </header>
+        <div class="home-content">
+          <p class="home-intro">Pick a case file and investigate like a real cyber analyst. Every solved mission strengthens your online safety instincts.</p>
+          <div id="challengeList" class="challenge-list"></div>
+          <div class="exam-cta">
+            <button id="examBtn" class="btn btn-exam" type="button">
+              <span class="exam-btn-icon">📝</span>
+              <span>Take the Cyber Safety Exam</span>
+              <span class="exam-btn-hint">3 attempts · 70% to pass</span>
+            </button>
+          </div>
+        </div>
+      </main>
+
+      <aside class="home-side-panel side-right" aria-label="Cyber tips">
+        <p class="panel-label">Threat intel feed</p>
+        <h3>Play And Learn</h3>
+        <ul class="intel-list">
+          <li>Never share OTP or verification codes.</li>
+          <li>Urgency in messages usually means danger.</li>
+          <li>Check sender domains before clicking links.</li>
+          <li>Use long passphrases for stronger security.</li>
+        </ul>
+        <div class="intel-alert">
+          <p>Next goal</p>
+          <strong>Clear all 8 cases, then pass the exam.</strong>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- ========== CASE SCREEN – Investigation ========== -->
+  <div id="caseScreen" class="screen">
+    <header class="topbar topbar-slim">
+      <button id="backBtn" class="btn btn-ghost btn-back" type="button">← Back</button>
+      <div class="brand">
+        <h1 id="caseTitle">Case</h1>
+        <p id="caseObjective">Find the red flags</p>
+      </div>
+      <div class="case-score"><span id="casePoints">0</span> pts</div>
+    </header>
+
+    <!-- Case Brief -->
+    <div class="case-brief">
+      <p id="caseBriefText"></p>
+    </div>
+
+    <!-- GAME TYPE: Find Red Flags -->
+    <div id="findRedFlagsPhase" class="game-phase hidden">
+      <p class="game-instruction">Click every suspicious part. Find all <strong id="flagsCount">0</strong> red flag(s) to solve the case.</p>
+      <div id="evidenceArea" class="evidence-area">
+        <!-- Evidence card with clickable elements rendered by JS -->
+      </div>
+      <div id="foundFlags" class="found-flags"></div>
+      <button id="submitFlagsBtn" class="btn btn-primary" type="button">Submit Investigation</button>
+    </div>
+
+    <!-- GAME TYPE: Choose Your Move -->
+    <div id="chooseMovePhase" class="game-phase hidden">
+      <p class="game-instruction">What do you do? Pick the safest move.</p>
+      <div id="evidenceAreaChoice" class="evidence-area evidence-choice"></div>
+      <div id="choiceButtons" class="choice-buttons"></div>
+      <div id="choiceFeedback" class="choice-feedback hidden"></div>
+    </div>
+
+    <!-- Case Solved -->
+    <div id="caseSolvedPhase" class="game-phase hidden">
+      <div class="case-solved-card">
+        <div class="solved-icon">🔍</div>
+        <h2>Case Solved!</h2>
+        <p id="solvedMessage"></p>
+        <div class="solved-points">+<span id="solvedPoints">0</span> points</div>
+        <button id="nextCaseBtn" class="btn btn-primary" type="button">Next Case</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== EXAM SCREENS ========== -->
+  <div id="examIntroScreen" class="screen">
+    <div class="exam-intro">
+      <div class="exam-intro-icon">📋</div>
+      <h2>Cyber Safety Exam</h2>
+      <p>Test what you've learned from the cases. You have <strong>3 attempts</strong> to score above <strong>70%</strong>.</p>
+      <p class="exam-intro-detail">10 questions · Multiple choice · Based on all 8 cases</p>
+      <div class="exam-intro-attempts">
+        Attempts remaining: <strong id="attemptsLeft">3</strong>
+      </div>
+      <button id="startExamBtn" class="btn btn-primary btn-hero" type="button">Start Exam</button>
+      <button id="examIntroBackBtn" class="btn btn-ghost" type="button">← Back</button>
+    </div>
+  </div>
+
+  <div id="examScreen" class="screen">
+    <header class="topbar topbar-slim">
+      <button id="examBackBtn" class="btn btn-ghost btn-back" type="button">← Exit</button>
+      <div class="brand">
+        <h1>Exam</h1>
+        <p id="examProgress">Question 1 of 10</p>
+      </div>
+      <div id="examTimer" class="exam-timer" aria-live="polite">Time Left: 05:00</div>
+      <div class="exam-progress-bar">
+        <div id="examProgressFill" class="exam-progress-fill"></div>
+      </div>
+    </header>
+    <div class="exam-question-area">
+      <p id="examQuestion" class="exam-question-text"></p>
+      <div id="examChoices" class="exam-choices"></div>
+      <button id="examNextBtn" class="btn btn-primary exam-next" type="button">Next</button>
+    </div>
+  </div>
+
+  <div id="examResultScreen" class="screen">
+    <div id="examResultContent" class="exam-result">
+      <!-- Pass or fail content rendered by JS -->
+    </div>
+  </div>
+
+  <footer class="footer">
+    <p>Designed by Aman Krishnani</p>
+  </footer>
+
+  <script src="game.js"></script>
+</body>
+</html>
